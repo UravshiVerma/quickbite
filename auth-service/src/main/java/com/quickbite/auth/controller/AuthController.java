@@ -1,5 +1,7 @@
 package com.quickbite.auth.controller;
 
+import com.quickbite.auth.dto.LoginRequest;
+import com.quickbite.auth.dto.LoginResponse;
 import com.quickbite.auth.dto.RegisterRequest;
 import com.quickbite.auth.dto.UserResponse;
 import com.quickbite.auth.service.AuthService;
@@ -22,5 +24,14 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+        return ResponseEntity.ok(authService.login(request));
+
+
+
+
     }
 }

@@ -1,10 +1,13 @@
 package com.quickbite.auth.service;
 
+import com.quickbite.auth.dto.LoginRequest;
+import com.quickbite.auth.dto.LoginResponse;
 import com.quickbite.auth.dto.RegisterRequest;
 import com.quickbite.auth.dto.UserResponse;
 import com.quickbite.auth.entity.Role;
 import com.quickbite.auth.entity.User;
 import com.quickbite.auth.exception.EmailAlreadyExistsException;
+import com.quickbite.auth.exception.InvalidCredentialsException;
 import com.quickbite.auth.exception.InvalidRegistrationException;
 import com.quickbite.auth.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +21,7 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-
+    private final JwtService jwtService;
     @Transactional
     public UserResponse register(RegisterRequest request) {
 
@@ -40,5 +43,22 @@ public class AuthService {
         User saved = userRepository.save(user);
         return new UserResponse(saved.getId(), saved.getName(), saved.getEmail(),
                 saved.getRole(), saved.getCreatedAt());
+    }
+
+    @Transactional(readOnly = true)
+    public LoginResponse login(LoginRequest request) {
+        String email = request.email().trim().toLowerCase();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(InvalidCredentialsException::new);
+
+        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+            throw new InvalidCredentialsException();
+        }
+
+        String token = jwtService.generateAccessToken(user);
+        return new LoginResponse(token, "Bearer", jwtService.getAccessTokenSeconds(),
+                new UserResponse(user.getId(), user.getName(), user.getEmail(),
+                        user.getRole(), user.getCreatedAt()));
     }
 }

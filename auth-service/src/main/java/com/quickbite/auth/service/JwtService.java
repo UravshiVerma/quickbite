@@ -54,4 +54,8 @@ public class JwtService {
             return false;
         }
     }
+
+    public long getAccessTokenSeconds() {
+        return accessTokenMinutes * 60;
+    }
 }
