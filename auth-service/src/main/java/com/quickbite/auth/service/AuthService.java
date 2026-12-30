@@ -15,6 +15,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -68,5 +70,13 @@ public class AuthService {
                 .orElseThrow(InvalidCredentialsException::new);
         return new UserResponse(user.getId(), user.getName(), user.getEmail(),
                 user.getRole(), user.getCreatedAt());
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserResponse> listUsers() {
+        return userRepository.findAll().stream()
+                .map(u -> new UserResponse(u.getId(), u.getName(), u.getEmail(),
+                        u.getRole(), u.getCreatedAt()))
+                .toList();
     }
 }
