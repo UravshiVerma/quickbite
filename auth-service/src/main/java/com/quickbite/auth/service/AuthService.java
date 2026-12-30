@@ -61,4 +61,12 @@ public class AuthService {
                 new UserResponse(user.getId(), user.getName(), user.getEmail(),
                         user.getRole(), user.getCreatedAt()));
     }
+
+    @Transactional(readOnly = true)
+    public UserResponse getCurrentUser(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(InvalidCredentialsException::new);
+        return new UserResponse(user.getId(), user.getName(), user.getEmail(),
+                user.getRole(), user.getCreatedAt());
+    }
 }
