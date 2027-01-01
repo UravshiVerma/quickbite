@@ -1,9 +1,6 @@
 package com.quickbite.auth.controller;
 
-import com.quickbite.auth.dto.LoginRequest;
-import com.quickbite.auth.dto.LoginResponse;
-import com.quickbite.auth.dto.RegisterRequest;
-import com.quickbite.auth.dto.UserResponse;
+import com.quickbite.auth.dto.*;
 import com.quickbite.auth.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,5 +29,16 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<UserResponse> me(Authentication authentication) {
         return ResponseEntity.ok(authService.getCurrentUser(authentication.getName()));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponse> refresh(@Valid @RequestBody RefreshRequest request) {
+        return ResponseEntity.ok(authService.refresh(request));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequest request) {
+        authService.logout(request);
+        return ResponseEntity.noContent().build();
     }
 }

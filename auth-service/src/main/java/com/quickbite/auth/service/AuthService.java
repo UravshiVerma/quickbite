@@ -1,9 +1,6 @@
 package com.quickbite.auth.service;
 
-import com.quickbite.auth.dto.LoginRequest;
-import com.quickbite.auth.dto.LoginResponse;
-import com.quickbite.auth.dto.RegisterRequest;
-import com.quickbite.auth.dto.UserResponse;
+import com.quickbite.auth.dto.*;
 import com.quickbite.auth.entity.Role;
 import com.quickbite.auth.entity.User;
 import com.quickbite.auth.exception.EmailAlreadyExistsException;
@@ -24,6 +21,8 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
+
     @Transactional
     public UserResponse register(RegisterRequest request) {
 
@@ -47,21 +46,15 @@ public class AuthService {
                 saved.getRole(), saved.getCreatedAt());
     }
 
-    @Transactional(readOnly = true)
+    @Transactional                       // not readOnly any more, login now writes a refresh token
     public LoginResponse login(LoginRequest request) {
         String email = request.email().trim().toLowerCase();
-
         User user = userRepository.findByEmail(email)
                 .orElseThrow(InvalidCredentialsException::new);
-
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new InvalidCredentialsException();
         }
-
-        String token = jwtService.generateAccessToken(user);
-        return new LoginResponse(token, "Bearer", jwtService.getAccessTokenSeconds(),
-                new UserResponse(user.getId(), user.getName(), user.getEmail(),
-                        user.getRole(), user.getCreatedAt()));
+        return buildLoginResponse(user, refreshTokenService.issue(user.getId()));
     }
 
     @Transactional(readOnly = true)
@@ -79,4 +72,22 @@ public class AuthService {
                         u.getRole(), u.getCreatedAt()))
                 .toList();
     }
+
+    public LoginResponse refresh(RefreshRequest request) {
+        RefreshTokenService.RotationResult result = refreshTokenService.rotate(request.refreshToken());
+        return buildLoginResponse(result.user(), result.refreshToken());
+    }
+
+    public void logout(RefreshRequest request) {
+        refreshTokenService.revoke(request.refreshToken());
+    }
+
+    private LoginResponse buildLoginResponse(User user, String refreshToken) {
+        return new LoginResponse(jwtService.generateAccessToken(user), refreshToken, "Bearer",
+                jwtService.getAccessTokenSeconds(),
+                new UserResponse(user.getId(), user.getName(), user.getEmail(),
+                        user.getRole(), user.getCreatedAt()));
+    }
+
+    //refresh has no @Transactional. If it did, it would own the outer transaction, and the exception would mark it rollback-only even though the inner method said noRollbackFor. Leaving it off lets RefreshTokenService.rotate own the transaction.
 }

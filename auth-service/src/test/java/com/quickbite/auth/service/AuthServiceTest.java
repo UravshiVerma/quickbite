@@ -37,6 +37,9 @@ class AuthServiceTest {
     @Mock
     private JwtService jwtService;
 
+    @Mock
+    private RefreshTokenService refreshTokenService;
+
     @InjectMocks
     private AuthService authService;
 
@@ -104,6 +107,7 @@ class AuthServiceTest {
         when(passwordEncoder.matches("Test@1234", "hashed-password")).thenReturn(true);
         when(jwtService.generateAccessToken(user)).thenReturn("jwt-token");
         when(jwtService.getAccessTokenSeconds()).thenReturn(900L);
+        when(refreshTokenService.issue(1L)).thenReturn("refresh-token");
 
         LoginResponse response = authService.login(request);
 
@@ -111,6 +115,7 @@ class AuthServiceTest {
         assertEquals("Bearer", response.tokenType());
         assertEquals(900L, response.expiresInSeconds());
         assertEquals("urvashi@example.com", response.user().email());
+        assertEquals("refresh-token", response.refreshToken());
     }
 
     @Test
